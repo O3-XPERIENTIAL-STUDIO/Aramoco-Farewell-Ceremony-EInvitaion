@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>2026 Saudi Aramco Excellence Awards | Brochure</title>
+  <meta name="description" content="Download the 2026 Saudi Aramco Excellence Awards brochure.">
+  <meta name="theme-color" content="#140805">
+  <link rel="preload" href="assets/fonts/ManifaPro2-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
+  <style>
+    @font-face {
+      font-family: "Manifa Pro 2";
+      src: url("assets/fonts/ManifaPro2-Regular.woff2") format("woff2");
+      font-weight: 400;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Manifa Pro 2";
+      src: url("assets/fonts/ManifaPro2-SemiBold.woff2") format("woff2");
+      font-weight: 600;
+      font-display: swap;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body { margin: 0; height: 100%; }
+
+    body {
+      font-family: "Manifa Pro 2", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #fff;
+      background: #140805 url("assets/img/background.jpg") center / cover no-repeat fixed;
+      display: flex;
+      justify-content: center;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Phone-sized stage; full screen on mobile, centred column on larger screens */
+    .stage {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      min-height: 100vh;
+      min-height: 100svh;
+      overflow: hidden;
+      background: url("assets/img/background.jpg") center top / cover no-repeat;
+      display: flex;
+      flex-direction: column;
+      isolation: isolate;
+    }
+
+    /* Darkening layer from the design (black at 26%) */
+    .stage::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.26);
+      z-index: -1;
+    }
+
+    .logo {
+      display: block;
+      width: 63%;
+      max-width: 300px;
+      height: auto;
+      margin: max(19px, env(safe-area-inset-top)) 0 0 3%;
+    }
+
+    .actions {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      margin-top: clamp(40px, 9vh, 72px);
+      padding: 0 24px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 200px;
+      min-height: 53px;
+      padding: 8px 20px;
+      border: 1px solid #eddcc7;
+      border-radius: 40px;
+      color: #fff;
+      font-size: 19px;
+      font-weight: 600;
+      line-height: 1.1;
+      text-align: center;
+      text-decoration: none;
+      background: rgba(0, 0, 0, 0.15);
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color .2s ease, color .2s ease, transform .1s ease;
+    }
+    .btn:hover, .btn:focus-visible {
+      background: #eddcc7;
+      color: #2a130b;
+    }
+    .btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+    .btn:active { transform: scale(0.97); }
+
+    .trophy {
+      display: block;
+      width: 100%;
+      height: auto;
+      margin-top: auto;           /* pins the trophy to the bottom */
+      pointer-events: none;
+      user-select: none;
+    }
+
+    @media (min-width: 481px) {
+      .stage { box-shadow: 0 0 60px rgba(0, 0, 0, 0.6); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .btn { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <h1 style="margin:0">
+      <img class="logo" src="assets/img/logo.png" width="254" height="111"
+           alt="2026 Saudi Aramco Excellence Awards">
+    </h1>
+
+    <nav class="actions" aria-label="Brochure">
+      <!-- Downloads the PDF sitting next to this file. The "download" value is the name the visitor's file is saved as. -->
+      <a class="btn" href="Brochure%201412%20v4.pdf"
+         download="Saudi Aramco Excellence Awards 2026.pdf">Download Brochure</a>
+
+      <!-- TODO: replace # with the final link when it is ready. -->
+      <a class="btn" href="#">View Brochure</a>
+    </nav>
+
+    <img class="trophy" src="assets/img/trophy.webp" width="402" height="396" alt="" aria-hidden="true">
+  </main>
+</body>
+</html>

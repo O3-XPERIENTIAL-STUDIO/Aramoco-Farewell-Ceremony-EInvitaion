@@ -202,6 +202,7 @@
                 <thead>
                     <tr>
                         <th>Name</th>
+                        <th>Category</th>
                         <th>Status</th>
                         <th>Company</th>
                         <th>Position</th>
@@ -347,6 +348,12 @@
             return seatLabels[key] || String(code).trim();
         }
 
+        function guestCategory(user) {
+            const raw = user.inviteType || user.InviteType || user.userType || user.UserType || "";
+            const key = String(raw).trim().toLowerCase().replace(/\s+/g, "");
+            return key === "awardee" || key === "awardees" ? "Awardee" : "Guest";
+        }
+
         function guestStatus(user) {
             const raw = String(user.status || user.Status || "pending").trim().toLowerCase();
             if (raw === "accept" || raw === "accepted") return "accepted";
@@ -379,6 +386,7 @@
             body.innerHTML = guests.map(guest => `
                 <tr class="${guest.arrived ? "is-in" : ""}">
                     <td>${escapeHtml(guest.name)}</td>
+                    <td>${escapeHtml(guest.category)}</td>
                     <td><span class="status status-${guest.status}">${escapeHtml(guest.statusLabel)}</span></td>
                     <td>${escapeHtml(guest.company || "—")}</td>
                     <td>${escapeHtml(guest.position || "—")}</td>
@@ -413,6 +421,7 @@
                     const seatCode = user.seatCode || user.SeatCode || "";
                     return {
                         name: user.fullName || user.FullName || "Guest",
+                        category: guestCategory(user),
                         status: statusKey,
                         statusLabel: labels[statusKey],
                         company: user.company || user.Company || "",
