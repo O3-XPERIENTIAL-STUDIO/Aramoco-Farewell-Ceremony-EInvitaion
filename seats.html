@@ -546,6 +546,107 @@
             color: #fff;
         }
 
+        /* Excellence Awards seat zones: zone colour fills the chair, status shows as a ring. */
+        .item.chair.has-zone {
+            background: var(--zone);
+            color: var(--zone-ink);
+            box-shadow: 0 8px 16px rgba(20, 32, 52, .22);
+        }
+
+        .item.chair.has-zone .who {
+            color: var(--zone-ink);
+        }
+
+        .item.chair.has-zone.is-assigned {
+            background: var(--zone);
+            color: var(--zone-ink);
+            box-shadow: 0 0 0 10px #ffe14a, 0 12px 22px rgba(180, 120, 0, .35);
+        }
+
+        .item.chair.has-zone.is-assigned .who {
+            color: var(--zone-ink);
+        }
+
+        .item.chair.has-zone.is-assigned.is-seated {
+            background: var(--zone);
+            box-shadow: 0 0 0 10px #1f8a5b, 0 12px 22px rgba(16, 90, 52, .35);
+        }
+
+        .item.chair.has-zone.is-assigned.is-declined {
+            background: var(--zone);
+            box-shadow: 0 0 0 10px #e23b32, 0 12px 22px rgba(140, 20, 16, .35);
+        }
+
+        .item.chair.has-zone.is-assigned.is-seated .who,
+        .item.chair.has-zone.is-assigned.is-declined .who {
+            color: var(--zone-ink);
+        }
+
+        .zone-row {
+            display: grid;
+            grid-template-columns: 34px 1fr auto;
+            gap: 6px;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+
+        .zone-row input[type="color"] {
+            width: 34px;
+            height: 30px;
+            padding: 0;
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            background: none;
+            cursor: pointer;
+        }
+
+        .zone-row input[type="text"] {
+            min-width: 0;
+        }
+
+        .zone-count {
+            font-size: 12px;
+            opacity: .7;
+            white-space: nowrap;
+        }
+
+        .zone-legend {
+            position: absolute;
+            left: 12px;
+            bottom: 12px;
+            z-index: 20;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px 12px;
+            max-width: 70%;
+            padding: 8px 12px;
+            border-radius: 10px;
+            background: rgba(20, 16, 14, .82);
+            border: 1px solid var(--line);
+            color: var(--text);
+            font-size: 12px;
+            pointer-events: none;
+        }
+
+        .zone-legend[hidden] {
+            display: none;
+        }
+
+        .zone-legend span {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+        .zone-legend i {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            display: inline-block;
+            border: 1px solid rgba(255, 255, 255, .35);
+        }
+
         .item.table {
             z-index: 1;
             border: none;
@@ -1158,6 +1259,16 @@
                 <div id="assetList"></div>
                 <h2>Layers</h2>
                 <div id="layerList"></div>
+                <div id="zonePanel" hidden>
+                    <h2>Seat zones</h2>
+                    <p class="hint">Make a zone, then select chairs or tables and choose the zone in Details. The chair fills with the zone colour; assigned, seated and declined show as a ring.</p>
+                    <div id="zoneList"></div>
+                    <div class="zone-row">
+                        <input type="color" id="newZoneColor" value="#c9a227" aria-label="New zone colour" />
+                        <input class="search" type="text" id="newZoneName" placeholder="Zone name, e.g. VIP" maxlength="40" />
+                        <button class="btn" type="button" id="addZoneBtn">Add</button>
+                    </div>
+                </div>
             </aside>
             <main class="viewport" id="viewport">
                 <div class="canvas-nav" id="canvasNav">
@@ -1168,6 +1279,7 @@
                 <button class="side-reopen side-reopen-left" type="button" id="openLeftBtn" hidden>Tools</button>
                 <button class="side-reopen side-reopen-right" type="button" id="openRightBtn" hidden>Guests</button>
                 <div id="world"></div>
+                <div class="zone-legend" id="zoneLegend" hidden></div>
             </main>
             <aside class="props">
                 <div class="side-bar"><span>Details</span><button class="side-close" type="button" id="closeRightBtn" aria-label="Close details">×</button></div>
@@ -1468,6 +1580,129 @@
                 if (obj) return obj;
             }
             return null;
+        }
+
+        // ----- Excellence Awards seat zones (stored in the saved layout, so the scanner can read them too) -----
+        const ZONES_ON = eventApi === "CapitalMarketConversation";
+
+        function zoneList() {
+            if (!doc.zones) doc.zones = [];
+            return doc.zones;
+        }
+
+        function zoneById(id) {
+            return id ? zoneList().find(z => z.id === id) || null : null;
+        }
+
+        function chairZone(chair) {
+            return ZONES_ON && chair && chair.type === "chair" ? zoneById(chair.zoneId) : null;
+        }
+
+        function zoneInk(hex) {
+            const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ""));
+            if (!m) return "#ffffff";
+            const n = parseInt(m[1], 16);
+            const lum = (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+            return lum > 0.6 ? "#1a1408" : "#ffffff";
+        }
+
+        function zoneChairCount(id) {
+            return allChairs().filter(c => c.zoneId === id).length;
+        }
+
+        function chairsInSelection() {
+            const out = new Map();
+            selectedObjects().forEach(obj => {
+                if (obj.type === "chair") out.set(obj.id, obj);
+                if (obj.type === "table") chairsOf(obj).forEach(c => out.set(c.id, c));
+            });
+            return [...out.values()];
+        }
+
+        function setZoneForSelection(zoneId) {
+            const chairs = chairsInSelection();
+            if (!chairs.length) return;
+            pushHistory();
+            chairs.forEach(c => {
+                if (zoneId) c.zoneId = zoneId;
+                else delete c.zoneId;
+            });
+            scheduleSave();
+            renderAll();
+            const zone = zoneById(zoneId);
+            toast(zone ? `${chairs.length} chair(s) set to ${zone.name}.` : `Zone removed from ${chairs.length} chair(s).`, "ok");
+        }
+
+        function zonePickerHtml() {
+            if (!ZONES_ON) return "";
+            const chairs = chairsInSelection();
+            if (!chairs.length) return "";
+            const ids = new Set(chairs.map(c => c.zoneId || ""));
+            const current = ids.size === 1 ? [...ids][0] : "__mixed";
+            const zones = zoneList();
+            if (!zones.length) return `<p class="hint">Seat zones: add a zone under Tools to colour these ${chairs.length} chair(s).</p>`;
+            return `<label class="field">Seat zone (${chairs.length} chair${chairs.length === 1 ? "" : "s"})<select id="zonePick">
+                    ${current === "__mixed" ? `<option value="__mixed" selected>Mixed</option>` : ""}
+                    <option value=""${current === "" ? " selected" : ""}>No zone</option>
+                    ${zones.map(z => `<option value="${esc(z.id)}"${current === z.id ? " selected" : ""}>${esc(z.name)}</option>`).join("")}
+                </select></label>`;
+        }
+
+        function renderZones() {
+            const panel = document.getElementById("zonePanel");
+            const legend = document.getElementById("zoneLegend");
+            if (!panel || !legend) return;
+            panel.hidden = !ZONES_ON;
+            if (!ZONES_ON) {
+                legend.hidden = true;
+                return;
+            }
+            const zones = zoneList();
+            const list = document.getElementById("zoneList");
+            if (list) {
+                list.innerHTML = zones.length ? zones.map(z => `<div class="zone-row" data-zone-row="${esc(z.id)}">
+                        <input type="color" value="${esc(z.color)}" data-zone-color="${esc(z.id)}" aria-label="Colour for ${esc(z.name)}" />
+                        <input class="search" type="text" value="${esc(z.name)}" data-zone-name="${esc(z.id)}" maxlength="40" aria-label="Zone name" />
+                        <span><span class="zone-count">${zoneChairCount(z.id)} chairs</span> <button class="btn" type="button" data-zone-del="${esc(z.id)}" title="Delete zone">×</button></span>
+                    </div>`).join("") : `<p class="hint">No zones yet.</p>`;
+            }
+            const used = zones.filter(z => zoneChairCount(z.id) > 0);
+            legend.hidden = !used.length;
+            legend.innerHTML = used.map(z => `<span><i style="background:${esc(z.color)}"></i>${esc(z.name)}</span>`).join("");
+        }
+
+        function addZone() {
+            const nameEl = document.getElementById("newZoneName");
+            const colorEl = document.getElementById("newZoneColor");
+            const name = (nameEl.value || "").trim();
+            if (!name) {
+                toast("Type a zone name first.", "warn");
+                nameEl.focus();
+                return;
+            }
+            if (zoneList().some(z => z.name.toLowerCase() === name.toLowerCase())) {
+                toast("A zone with that name already exists.", "warn");
+                return;
+            }
+            pushHistory();
+            zoneList().push({ id: "zone-" + uid(), name, color: colorEl.value || "#c9a227" });
+            nameEl.value = "";
+            scheduleSave();
+            renderAll();
+        }
+
+        function deleteZone(id) {
+            const zone = zoneById(id);
+            if (!zone) return;
+            const count = zoneChairCount(id);
+            if (count && !confirm(`Delete zone "${zone.name}"? ${count} chair(s) go back to no zone.`)) return;
+            pushHistory();
+            doc.zones = zoneList().filter(z => z.id !== id);
+            allChairs().forEach(c => {
+                if (c.zoneId === id) delete c.zoneId;
+            });
+            scheduleSave();
+            renderAll();
         }
 
         function selectedObjects() {
@@ -2979,6 +3214,7 @@
             renderStats();
             renderGuestList();
             renderRoster();
+            renderZones();
             applyView();
             const name = document.getElementById("layoutName");
             if (document.activeElement !== name) name.value = active().name;
@@ -3066,10 +3302,12 @@
                     `<span class="who is-name" style="${upright}">${esc(name)}</span>` :
                     `<span class="who is-code" style="${upright}">${esc(label || index)}</span>`;
                 const pills = obj.shape === "rows" ? rowPills(obj) : "";
+                const zone = chairZone(obj);
+                const zoneStyle = zone ? `;--zone:${zone.color};--zone-ink:${zoneInk(zone.color)}` : "";
                 const chairTitle = obj.type === "chair" ?
-                    label + (declined ? " · Declined" : "") + (seated ? " · Seated" : "") :
+                    label + (zone ? " · " + zone.name : "") + (declined ? " · Declined" : "") + (seated ? " · Seated" : "") :
                     (obj.label || "");
-                return `<div class="item ${esc(obj.type)}${obj.type === "table" ? " shape-" + esc(obj.shape || "round") : ""}${assigned ? " is-assigned" : ""}${seated ? " is-seated" : ""}${declined ? " is-declined" : ""}${selected ? " is-selected" : ""}" data-id="${esc(obj.id)}" title="${esc(chairTitle)}" style="left:${itemLeft(obj)}px;top:${itemTop(obj)}px;width:${obj.w}px;height:${obj.h}px;transform:rotate(${obj.rotation || 0}deg)">
+                return `<div class="item ${esc(obj.type)}${obj.type === "table" ? " shape-" + esc(obj.shape || "round") : ""}${assigned ? " is-assigned" : ""}${seated ? " is-seated" : ""}${declined ? " is-declined" : ""}${zone ? " has-zone" : ""}${selected ? " is-selected" : ""}" data-id="${esc(obj.id)}" title="${esc(chairTitle)}" style="left:${itemLeft(obj)}px;top:${itemTop(obj)}px;width:${obj.w}px;height:${obj.h}px;transform:rotate(${obj.rotation || 0}deg)${zoneStyle}">
                     ${obj.type === "chair" ? faceHtml : (pills || `<span class="obj-label" style="${obj.type === "text" ? `font-size:${clamp(obj.fontSize || 28, 8, 240)}px` : upright}">${esc(obj.type === "text" ? (obj.text || "Label") : obj.label)}</span>`)}
                 </div>`;
             }).join("");
@@ -3181,12 +3419,13 @@
                         <button class="btn" type="button" id="groupBtn">Group</button>
                         <button class="btn" type="button" id="ungroupBtn">Ungroup</button>
                     </div>
+                    ${zonePickerHtml()}
                     <div class="row"><button class="btn" type="button" id="dupBtn2">Duplicate</button><button class="btn" type="button" id="delBtn2">Delete</button></div>`;
                 return;
             }
             const obj = items[0];
             if (obj.type === "table") {
-                box.innerHTML = tableForm(obj);
+                box.innerHTML = tableForm(obj) + zonePickerHtml();
                 return;
             }
             const record = obj.type === "chair" ? assignment(obj) : null;
@@ -3215,7 +3454,8 @@
                     <button class="btn" type="button" id="dupBtn2">Duplicate</button>
                     <button class="btn" type="button" id="delBtn2">Delete</button>
                 </div>
-                ${obj.type === "chair" ? `<p class="hint">Choose a guest in the list to assign this chair.</p>` : ""}`;
+                ${obj.type === "chair" ? `<p class="hint">Choose a guest in the list to assign this chair.</p>` : ""}
+                ${obj.type === "chair" ? zonePickerHtml() : ""}`;
         }
 
         function renderGuestList() {
@@ -4910,6 +5150,32 @@
             }
         });
         document.getElementById("rosterFilter").addEventListener("change", renderRoster);
+        document.body.addEventListener("change", (e) => {
+            if (!ZONES_ON || !e.target) return;
+            if (e.target.id === "zonePick" && e.target.value !== "__mixed") setZoneForSelection(e.target.value);
+            const colorId = e.target.dataset && e.target.dataset.zoneColor;
+            const nameId = e.target.dataset && e.target.dataset.zoneName;
+            if (colorId || nameId) {
+                const zone = zoneById(colorId || nameId);
+                if (!zone) return;
+                const value = (e.target.value || "").trim();
+                if (nameId && !value) {
+                    e.target.value = zone.name;
+                    return;
+                }
+                pushHistory();
+                if (colorId) zone.color = value;
+                if (nameId) zone.name = value;
+                scheduleSave();
+                renderAll();
+            }
+        });
+        document.getElementById("newZoneName").addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                addZone();
+            }
+        });
 
         document.getElementById("undoBtn").onclick = undo;
         document.getElementById("redoBtn").onclick = redo;
@@ -5067,6 +5333,8 @@
             if (e.target.id === "dupBtn2") duplicateSelection();
             if (e.target.id === "delBtn2") deleteSelection();
             if (e.target.id === "unassignBtn") unassign();
+            if (e.target.id === "addZoneBtn") addZone();
+            if (e.target.dataset && e.target.dataset.zoneDel) deleteZone(e.target.dataset.zoneDel);
             if (e.target.id === "groupBtn") {
                 pushHistory();
                 const gid = "grp-" + uid();

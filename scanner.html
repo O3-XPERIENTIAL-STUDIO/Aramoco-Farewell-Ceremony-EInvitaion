@@ -286,6 +286,22 @@
             word-break: break-word;
         }
 
+        .seat-zone {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 10px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 1.05rem;
+            font-weight: 700;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+        }
+
+        .seat-zone[hidden] {
+            display: none;
+        }
+
         .seat-code.is-empty {
             font-size: 48px;
         }
@@ -418,6 +434,7 @@
         <div class="seat" id="seatDisplay" hidden>
             <div class="seat-label">Seat</div>
             <div class="seat-code" id="seatCode"></div>
+            <div class="seat-zone" id="seatZone" hidden></div>
         </div>
 
         <div class="seat-action" id="seatAction" hidden>
@@ -514,6 +531,8 @@
             }
 
             var seatLabels = {};
+            // Excellence Awards seat zones from the saved seating plan (stored seat code -> {name, color}).
+            var seatZones = {};
             var seatLabelsReady = null;
 
             function padSeat(n) {
@@ -534,8 +553,38 @@
                 return match ? match[1].toUpperCase() : text;
             }
 
+            function zoneInk(hex) {
+                var m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ""));
+                if (!m) return "#ffffff";
+                var n = parseInt(m[1], 16);
+                var lum = (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+                return lum > 0.6 ? "#1a1408" : "#ffffff";
+            }
+
+            function indexSeatZones(doc) {
+                seatZones = {};
+                if (eventApi !== "CapitalMarketConversation") return;
+                var zones = {};
+                (doc.zones || []).forEach(function(z) {
+                    if (z && z.id) zones[z.id] = z;
+                });
+                (doc.layouts || []).forEach(function(layout) {
+                    (layout.objects || []).forEach(function(obj) {
+                        if (obj.type !== "chair" || !obj.zoneId || !zones[obj.zoneId]) return;
+                        var stored = String(obj.seatNumber || "").trim().toUpperCase();
+                        if (stored && !seatZones[stored]) seatZones[stored] = zones[obj.zoneId];
+                    });
+                });
+            }
+
+            function zoneForStoredSeat(code) {
+                var key = String(code || "").trim().toUpperCase();
+                return key ? (seatZones[key] || null) : null;
+            }
+
             function indexSeatPlan(doc) {
                 seatLabels = {};
+                if (doc) indexSeatZones(doc);
                 if (!doc || !doc.layouts || !doc.layouts.length) return;
                 var layout = doc.layouts[0];
                 for (var i = 0; i < doc.layouts.length; i++) {
@@ -589,11 +638,22 @@
                 return seatLabelsReady;
             }
 
-            function showSeat(code) {
+            function showSeat(code, zone) {
                 var box = document.getElementById("seatDisplay");
                 var value = document.getElementById("seatCode");
                 if (!box || !value) return;
                 box.hidden = false;
+                var zoneEl = document.getElementById("seatZone");
+                if (zoneEl) {
+                    if (code && zone && zone.name) {
+                        zoneEl.textContent = zone.name;
+                        zoneEl.style.background = zone.color || "#555";
+                        zoneEl.style.color = zoneInk(zone.color);
+                        zoneEl.hidden = false;
+                    } else {
+                        zoneEl.hidden = true;
+                    }
+                }
                 if (code) {
                     value.textContent = code;
                     value.className = code.indexOf("Table ") === 0 ? "seat-code is-table" : "seat-code";
@@ -888,7 +948,7 @@
                     beep(true);
                     return loadSeatPlan().then(function() {
                         var label = seat ? displayForStoredSeat(seat) : "";
-                        showSeat(label);
+                        showSeat(label, seat ? zoneForStoredSeat(seat) : null);
                         showResult(type, title,
                             "<strong>" + esc(name) + "</strong>" +
                             (company ? "<br>" + esc(company) : "") +
