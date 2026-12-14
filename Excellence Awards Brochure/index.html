@@ -124,12 +124,11 @@
     @media (min-width: 900px) and (min-aspect-ratio: 1/1) {
       .page {
         background-image: url("assets/img/background.jpg");
-        background-position: center;
+        background-position: center center;
+        background-size: cover;
         justify-content: center;
       }
-      .page::before {
-        background: linear-gradient(90deg, rgba(0,0,0,.45) 0%, rgba(0,0,0,.15) 50%, rgba(0,0,0,0) 100%);
-      }
+      .page::before { display: none; }   /* background shown exactly as supplied */
       .content {
         padding: 0 0 0 clamp(48px, 8vw, 140px);
         max-width: 48%;
@@ -157,6 +156,33 @@
       }
     }
 
+    /* Flipbook viewer (full-screen overlay) */
+    .viewer {
+      width: 100vw; height: 100vh; height: 100dvh;
+      max-width: none; max-height: none;
+      margin: 0; padding: 0; border: 0;
+      background: #0b0403;
+      color: #fff;
+    }
+    .viewer::backdrop { background: rgba(0, 0, 0, .85); }
+    .viewer[open] { display: flex; flex-direction: column; }
+    .viewer__bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px;
+      padding: max(10px, env(safe-area-inset-top)) 16px 10px;
+      border-bottom: 1px solid rgba(237, 220, 199, .25);
+    }
+    .viewer__bar img { height: 52px; width: auto; }
+    .viewer__close {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 44px; height: 44px;
+      border: 1px solid var(--sand); border-radius: 50%;
+      background: transparent; color: #fff;
+      font-size: 26px; line-height: 1; cursor: pointer;
+    }
+    .viewer__close:hover, .viewer__close:focus-visible { background: var(--sand); color: var(--ink); }
+    .viewer iframe { flex: 1; width: 100%; border: 0; display: block; }
+
     @media (prefers-reduced-motion: reduce) {
       .btn { transition: none; }
     }
@@ -175,8 +201,8 @@
         <a class="btn" href="Brochure%201412%20v4.pdf"
            download="Saudi Aramco Excellence Awards 2026.pdf">Download Brochure</a>
 
-        <!-- Opens the online flipbook in a new tab. -->
-        <a class="btn" href="https://www.flipsnack.com/EC68E98C5A8/saea-26"
+        <!-- Opens the flipbook in a full-screen viewer. Without JavaScript it falls back to Flipsnack in a new tab. -->
+        <a class="btn" id="view-btn" href="https://www.flipsnack.com/EC68E98C5A8/saea-26"
            target="_blank" rel="noopener">View Brochure</a>
       </nav>
     </div>
@@ -187,5 +213,33 @@
          sizes="(min-width: 900px) 72vw, 175vw"
          width="1672" height="940" alt="" aria-hidden="true">
   </main>
+
+  <dialog class="viewer" id="viewer" aria-label="Brochure flipbook">
+    <div class="viewer__bar">
+      <img src="assets/img/logo.svg" width="92" height="40" alt="2026 Saudi Aramco Excellence Awards">
+      <button class="viewer__close" type="button" id="viewer-close" aria-label="Close brochure">&times;</button>
+    </div>
+    <!-- Flipsnack embed; the src is set when the viewer opens so the page itself loads fast -->
+    <iframe id="flipbook" title="2026 Saudi Aramco Excellence Awards brochure"
+            data-src="https://player.flipsnack.com/index.html?hash=RUM2OEU5OEM1QTgrMWhtZWhreDZyaA=="
+            seamless="seamless" scrolling="no" allowfullscreen
+            allow="autoplay; clipboard-read; clipboard-write; fullscreen"></iframe>
+  </dialog>
+
+  <script>
+    (function () {
+      var viewer = document.getElementById('viewer');
+      var frame = document.getElementById('flipbook');
+      if (!viewer || typeof viewer.showModal !== 'function') return; // old browsers keep the new-tab link
+      document.getElementById('view-btn').addEventListener('click', function (e) {
+        e.preventDefault();
+        if (!frame.src) frame.src = frame.getAttribute('data-src');
+        viewer.showModal();
+        document.body.style.overflow = 'hidden';
+      });
+      document.getElementById('viewer-close').addEventListener('click', function () { viewer.close(); });
+      viewer.addEventListener('close', function () { document.body.style.overflow = ''; });
+    })();
+  </script>
 </body>
 </html>
