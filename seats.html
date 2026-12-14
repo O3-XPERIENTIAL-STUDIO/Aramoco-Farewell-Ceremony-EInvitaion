@@ -546,6 +546,26 @@
             color: #fff;
         }
 
+        /* Excellence Awards: guest names wrap one word per line and shrink to fit the chair. */
+        body.event-cmc .item.chair .who.is-name.is-fit {
+            width: 86%;
+            line-height: 1.06;
+            letter-spacing: -0.01em;
+            overflow-wrap: normal;
+            word-break: keep-all;
+        }
+
+        body.event-cmc .item.chair .who.is-name.is-fit span {
+            display: block;
+            white-space: nowrap;
+        }
+
+        /* Excellence Awards: no yellow outline/glow on assigned chairs. */
+        body.event-cmc .item.chair.is-assigned:not(.is-seated):not(.is-declined),
+        body.event-cmc .item.chair.has-zone.is-assigned:not(.is-seated):not(.is-declined) {
+            box-shadow: 0 8px 16px rgba(20, 32, 52, .22);
+        }
+
         /* Excellence Awards seat zones: zone colour fills the chair, status shows as a ring. */
         .item.chair.has-zone {
             background: var(--zone);
@@ -1584,6 +1604,30 @@
 
         // ----- Excellence Awards seat zones (stored in the saved layout, so the scanner can read them too) -----
         const ZONES_ON = eventApi === "CapitalMarketConversation";
+
+        if (ZONES_ON && document.body) document.body.classList.add("event-cmc");
+        // Re-fit names once the Inter font has loaded, so the measured widths are exact.
+        if (ZONES_ON && document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(() => {
+                if (doc && typeof renderAll === "function") renderAll();
+            });
+        }
+
+        // Fit a guest name inside a chair: one word per line, largest size where every word fits.
+        let nameMeasureCtx = null;
+        function fitNameFace(name, chair) {
+            const words = String(name || "").trim().split(/\s+/).filter(Boolean);
+            if (!words.length) return { html: "", size: 0 };
+            if (!nameMeasureCtx) nameMeasureCtx = document.createElement("canvas").getContext("2d");
+            nameMeasureCtx.font = "700 100px Inter, system-ui, sans-serif";
+            const widest = Math.max(...words.map(w => nameMeasureCtx.measureText(w).width)) / 100;
+            const innerW = (chair.w || 156) * 0.8;
+            const innerH = (chair.h || 156) * 0.8;
+            const byWidth = innerW / Math.max(widest, 0.5);
+            const byHeight = innerH / (words.length * 1.08);
+            const size = Math.max(9, Math.min(36, Math.floor(Math.min(byWidth, byHeight))));
+            return { html: words.map(w => `<span>${esc(w)}</span>`).join(""), size };
+        }
 
         function zoneList() {
             if (!doc.zones) doc.zones = [];
@@ -3298,8 +3342,11 @@
                 const upright = `transform:rotate(${-(obj.rotation || 0)}deg)`;
                 const label = obj.type === "chair" ? chairDisplayLabel(obj) : "";
                 const seated = assigned && !declined && seatIsSeated(record);
+                const fitted = ZONES_ON && assigned && name ? fitNameFace(name, obj) : null;
                 const faceHtml = assigned && name ?
-                    `<span class="who is-name" style="${upright}">${esc(name)}</span>` :
+                    (fitted ?
+                        `<span class="who is-name is-fit" style="${upright};font-size:${fitted.size}px">${fitted.html}</span>` :
+                        `<span class="who is-name" style="${upright}">${esc(name)}</span>`) :
                     `<span class="who is-code" style="${upright}">${esc(label || index)}</span>`;
                 const pills = obj.shape === "rows" ? rowPills(obj) : "";
                 const zone = chairZone(obj);
@@ -4164,11 +4211,19 @@
                 const name = guestName(record);
                 if (who) {
                     if (assigned && name) {
-                        who.className = "who is-name";
-                        who.textContent = name;
+                        if (ZONES_ON) {
+                            const fitted = fitNameFace(name, obj);
+                            who.className = "who is-name is-fit";
+                            who.innerHTML = fitted.html;
+                            who.style.fontSize = fitted.size + "px";
+                        } else {
+                            who.className = "who is-name";
+                            who.textContent = name;
+                        }
                     } else {
                         who.className = "who is-code";
                         who.textContent = chairDisplayLabel(obj);
+                        who.style.fontSize = "";
                     }
                 }
                 const label = chairDisplayLabel(obj);
