@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>2026 Saudi Aramco Excellence Awards | Brochure</title>
-  <meta name="description" content="Download the 2026 Saudi Aramco Excellence Awards brochure.">
-  <meta name="theme-color" content="#140805">
+  <meta name="description" content="Download or view the 2026 Saudi Aramco Excellence Awards brochure.">
+  <meta name="theme-color" content="#120704">
   <link rel="preload" href="assets/fonts/ManifaPro2-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
   <style>
     @font-face {
@@ -21,48 +21,52 @@
       font-display: swap;
     }
 
-    *, *::before, *::after { box-sizing: border-box; }
+    :root {
+      --sand: #eddcc7;
+      --ink: #2a130b;
+      --bg: #120704;
+    }
 
+    *, *::before, *::after { box-sizing: border-box; }
     html, body { margin: 0; height: 100%; }
 
     body {
       font-family: "Manifa Pro 2", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       color: #fff;
-      background: #140805 url("assets/img/background.jpg") center / cover no-repeat fixed;
-      display: flex;
-      justify-content: center;
+      background-color: var(--bg);
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Phone-sized stage; full screen on mobile, centred column on larger screens */
-    .stage {
+    .page {
       position: relative;
-      width: 100%;
-      max-width: 480px;
       min-height: 100vh;
       min-height: 100svh;
       overflow: hidden;
-      background: url("assets/img/background.jpg") center top / cover no-repeat;
+      isolation: isolate;
       display: flex;
       flex-direction: column;
-      isolation: isolate;
+      background: var(--bg) url("assets/img/background-1200.jpg") 22% center / cover no-repeat;
     }
 
-    /* Darkening layer from the design (black at 26%) */
-    .stage::after {
+    /* Soft darkening so the logo and buttons stay readable */
+    .page::before {
       content: "";
       position: absolute;
       inset: 0;
-      background: rgba(0, 0, 0, 0.26);
       z-index: -1;
+      background: linear-gradient(180deg, rgba(0,0,0,.30) 0%, rgba(0,0,0,.10) 45%, rgba(0,0,0,.25) 100%);
+    }
+
+    .content {
+      position: relative;
+      z-index: 2;
+      padding: max(20px, env(safe-area-inset-top)) 6% 0;
     }
 
     .logo {
       display: block;
-      width: 63%;
-      max-width: 300px;
+      width: min(63vw, 280px);
       height: auto;
-      margin: max(19px, env(safe-area-inset-top)) 0 0 3%;
     }
 
     .actions {
@@ -70,49 +74,87 @@
       flex-direction: column;
       align-items: center;
       gap: 16px;
-      margin-top: clamp(40px, 9vh, 72px);
-      padding: 0 24px;
-      position: relative;
-      z-index: 2;
+      margin-top: clamp(40px, 9vh, 80px);
     }
 
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 200px;
+      width: 210px;
       min-height: 53px;
-      padding: 8px 20px;
-      border: 1px solid #eddcc7;
+      padding: 8px 24px;
+      border: 1px solid var(--sand);
       border-radius: 40px;
       color: #fff;
       font-size: 19px;
       font-weight: 600;
       line-height: 1.1;
-      text-align: center;
       text-decoration: none;
-      background: rgba(0, 0, 0, 0.15);
+      background: rgba(0, 0, 0, .18);
+      -webkit-backdrop-filter: blur(4px);
+      backdrop-filter: blur(4px);
       -webkit-tap-highlight-color: transparent;
       transition: background-color .2s ease, color .2s ease, transform .1s ease;
     }
-    .btn:hover, .btn:focus-visible {
-      background: #eddcc7;
-      color: #2a130b;
-    }
+    .btn:hover, .btn:focus-visible { background: var(--sand); color: var(--ink); }
     .btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-    .btn:active { transform: scale(0.97); }
+    .btn:active { transform: scale(.97); }
 
+    /* Trophy: on phones it sits at the bottom and bleeds off the right, as in the design */
     .trophy {
       display: block;
-      width: 100%;
+      width: 175%;
+      max-width: none;
       height: auto;
-      margin-top: auto;           /* pins the trophy to the bottom */
+      margin: auto 0 0 -23%;
       pointer-events: none;
       user-select: none;
     }
 
-    @media (min-width: 481px) {
-      .stage { box-shadow: 0 0 60px rgba(0, 0, 0, 0.6); }
+    /* Tablet portrait */
+    @media (min-width: 600px) {
+      .trophy { width: 130%; margin-left: -10%; }
+      .logo { width: 340px; }
+      .btn { width: 250px; min-height: 60px; font-size: 21px; }
+      .actions { gap: 20px; }
+    }
+
+    /* Desktop and landscape tablet: logo and buttons on the left, large trophy on the right */
+    @media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+      .page {
+        background-image: url("assets/img/background.jpg");
+        background-position: center;
+        justify-content: center;
+      }
+      .page::before {
+        background: linear-gradient(90deg, rgba(0,0,0,.45) 0%, rgba(0,0,0,.15) 50%, rgba(0,0,0,0) 100%);
+      }
+      .content {
+        padding: 0 0 0 clamp(48px, 8vw, 140px);
+        max-width: 48%;
+      }
+      .logo { width: clamp(300px, 28vw, 460px); }
+      .actions {
+        flex-direction: row;
+        justify-content: flex-start;
+        gap: 20px;
+        margin-top: clamp(36px, 6vh, 64px);
+      }
+      .btn { width: auto; min-width: 220px; min-height: 58px; font-size: 20px; }
+      /* The trophy sits in the left third of its image, so the image starts mid-screen
+         and its left edge fades into the background */
+      .trophy {
+        position: absolute;
+        left: 36vw;
+        bottom: 0;
+        width: min(72vw, 165vh);
+        height: auto;
+        margin: 0;
+        z-index: 1;
+        -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14%);
+        mask-image: linear-gradient(90deg, transparent 0, #000 14%);
+      }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -121,22 +163,29 @@
   </style>
 </head>
 <body>
-  <main class="stage">
-    <h1 style="margin:0">
-      <img class="logo" src="assets/img/logo.png" width="254" height="111"
-           alt="2026 Saudi Aramco Excellence Awards">
-    </h1>
+  <main class="page">
+    <div class="content">
+      <h1 style="margin:0">
+        <img class="logo" src="assets/img/logo.svg" width="254" height="111"
+             alt="2026 Saudi Aramco Excellence Awards">
+      </h1>
 
-    <nav class="actions" aria-label="Brochure">
-      <!-- Downloads the PDF sitting next to this file. The "download" value is the name the visitor's file is saved as. -->
-      <a class="btn" href="Brochure%201412%20v4.pdf"
-         download="Saudi Aramco Excellence Awards 2026.pdf">Download Brochure</a>
+      <nav class="actions" aria-label="Brochure">
+        <!-- Downloads the PDF next to this file; "download" sets the saved file name. -->
+        <a class="btn" href="Brochure%201412%20v4.pdf"
+           download="Saudi Aramco Excellence Awards 2026.pdf">Download Brochure</a>
 
-      <!-- TODO: replace # with the final link when it is ready. -->
-      <a class="btn" href="#">View Brochure</a>
-    </nav>
+        <!-- Opens the online flipbook in a new tab. -->
+        <a class="btn" href="https://www.flipsnack.com/EC68E98C5A8/saea-26"
+           target="_blank" rel="noopener">View Brochure</a>
+      </nav>
+    </div>
 
-    <img class="trophy" src="assets/img/trophy.webp" width="402" height="396" alt="" aria-hidden="true">
+    <img class="trophy"
+         src="assets/img/trophy-900.webp"
+         srcset="assets/img/trophy-900.webp 900w, assets/img/trophy.webp 1672w"
+         sizes="(min-width: 900px) 72vw, 175vw"
+         width="1672" height="940" alt="" aria-hidden="true">
   </main>
 </body>
 </html>
